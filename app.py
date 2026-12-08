@@ -2,6 +2,9 @@
 from importlib.metadata import version
 from pathlib import Path
 
+from platformdirs import user_cache_path
+from tabulate import tabulate
+
 import click
 from colorama import Fore, Style
 from jinja2 import Environment
@@ -11,10 +14,17 @@ from pymysql.constants import FIELD_TYPE
 
 @click.command()
 @click.option("--output", type=click.Path(path_type=Path), default=Path("inventory.html"))
-def main(output):
+@click.option("--table", is_flag=True, help="Показать версии в терминале.")
+@click.option("--cache", is_flag=True, help="Сохранить HTML в кэше пользователя.")
+def main(output, table, cache):
     """Сохранить HTML со списком библиотек и известных драйверу типов полей."""
     rows = [(name, str(Version(version(name)))) for name in
             ("click", "colorama", "packaging", "PyMySQL", "Jinja2", "MarkupSafe")]
+    if table:
+        click.echo(tabulate(rows, headers=("Пакет", "Версия")))
+    if cache:
+        output = user_cache_path("mysql-inventory") / output.name
+        output.parent.mkdir(parents=True, exist_ok=True)
     fields = sorted(name for name, value in vars(FIELD_TYPE).items()
                     if name.isupper() and isinstance(value, int))
     template = Environment(autoescape=True).from_string(
